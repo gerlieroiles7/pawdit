@@ -1,5 +1,6 @@
 import { safeFetch } from "../lib/safeFetch.js";
 import { securityChecks, setupChecks } from "../lib/checks.js";
+import { scoreChecks } from "../lib/score.js";
 
 // Turn technical errors into words a visitor understands
 function friendly(err) {
@@ -32,6 +33,8 @@ export default async (req) => {
   const httpTry = plain.status === "fulfilled" ? plain.value : null;
   const security = securityChecks(page, httpTry);
   const setup = setupChecks(page);
+  const checks = [...security.results, ...setup.results];
+  const summary = scoreChecks(checks);
 
   return Response.json({
     url: host,
@@ -40,6 +43,7 @@ export default async (req) => {
     ttfb: page.ttfb,
     sslDaysLeft: security.sslDaysLeft,
     cert: page.cert,
-    checks: [...security.results, ...setup.results],
+     ...summary,
+    checks,
   });
 };
